@@ -1,0 +1,59 @@
+name: strategie mercredi
+
+on:
+  workflow_dispatch:
+    inputs:
+      fenetre_min:
+        description: "Fenêtre en minutes (30 en normal, 60000 pour un test)"
+        default: "30"
+  schedule:
+    - cron: "1,16,31,46 7-16 * * 3"      # mercredi seulement, 1 min après chaque bougie 15 min (UTC)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: strategie-mercredi
+  cancel-in-progress: false
+
+jobs:
+  signaux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install yfinance pandas requests
+
+      - name: Restaurer les signaux déjà envoyés
+        uses: actions/cache/restore@v4
+        with:
+          path: sent_mercredi_ma50.json
+          key: mercredi-ma50-sent-${{ github.run_id }}
+          restore-keys: mercredi-ma50-sent-
+
+      - run: python signaux_mercredi.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FENETRE_MIN: ${{ github.event.inputs.fenetre_min || '30' }}
+
+      - name: Sauvegarder les signaux envoyés
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: sent_mercredi_ma50.json
+          key: mercredi-ma50-sent-${{ github.run_id }}
+
+      - name: Enregistrer le journal des signaux
+        if: always()
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add logs/ || true
+          git diff --cached --quiet || (git commit -m "log strategie mercredi" && git pull --rebase && git push)
