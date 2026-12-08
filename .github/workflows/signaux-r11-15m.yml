@@ -35,8 +35,8 @@ jobs:
 
       - name: Signaux R11 15 min
         env:
-          # mêmes noms de secrets que dans my-system.yml : adaptez si les vôtres sont différents
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          # secrets du dépôt : TELEGRAM_TOKEN et TELEGRAM_CHAT_ID
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python signaux_r11_15m.py ${{ inputs.test && '--test' || '' }}
 
