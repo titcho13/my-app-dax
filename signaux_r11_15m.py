@@ -73,12 +73,18 @@ def charger_config():
 
 # ------------------------- TELEGRAM -----------------------------------
 def envoyer(texte):
-    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()    # strip : un espace ou retour à la ligne collé dans le secret donne une erreur 401/404
+    chat = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
     if not token or not chat:
-        print("⚠ TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID absents : message affiché seulement\n" + texte); return False
+        print(f"⚠ Secret manquant ou vide : token {'OK' if token else 'ABSENT'} | chat_id {'OK' if chat else 'ABSENT'}.\n"
+              "  Vérifiez les noms après 'secrets.' dans la section env: de signaux-r11-15m.yml (voir my-system.yml).\n" + texte)
+        return False
     import requests
-    r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", data={"chat_id": chat, "text": texte}, timeout=20)
-    print("Telegram :", r.status_code); return r.ok
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", data={"chat_id": chat, "text": texte}, timeout=20)
+    except Exception as e:
+        print("⚠ Telegram injoignable :", e); return False
+    print("Telegram :", r.status_code, "" if r.ok else r.text[:300]); return r.ok
 
 # ------------------------- JOURNAL + BILAN ----------------------------
 COLS = ["ts_signal", "systeme", "dir", "ref", "sl", "tp", "risque", "config", "retard_min", "pnl_pts", "R", "sortie_motif"]
@@ -123,7 +129,9 @@ def bilan(j):
 # ------------------------- PRINCIPAL ----------------------------------
 def main(test=False):
     if test:
-        envoyer(f"✅ Test {SYSTEME} : le workflow envoie bien sur Telegram ({maintenant():%d/%m %H:%M})"); return
+        if not envoyer(f"✅ Test {SYSTEME} : le workflow envoie bien sur Telegram ({maintenant():%d/%m %H:%M})"):
+            sys.exit(1)          # le run devient ROUGE : l'échec Telegram ne passe plus inaperçu
+        return
     now = maintenant(); cfg = charger_config()
     d = features(charger())
     if len(d) < 120: print(f"⚠ Yahoo n'a renvoyé que {len(d)} bougies : arrêt."); return
