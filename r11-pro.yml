@@ -1,0 +1,43 @@
+name: R11 PRO
+
+# Cron en UTC, mardi→vendredi. 4 déclencheurs pour couvrir heure d'été/hiver ; le script ignore ceux qui sont hors créneau
+# et la file "concurrency" empêche tout chevauchement (matin → 13:00, après-midi → 17:30).
+on:
+  schedule:
+    - cron: "0 7 * * 2-5"
+    - cron: "0 8 * * 2-5"
+    - cron: "30 10 * * 2-5"
+    - cron: "30 11 * * 2-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: r11-pro
+  cancel-in-progress: false
+
+jobs:
+  r11:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Dépendances
+        run: pip install -q yfinance pandas numpy requests
+
+      - name: Identité git (commit de l'état)
+        run: |
+          git config user.name "r11-bot"
+          git config user.email "r11-bot@users.noreply.github.com"
+
+      - name: R11 PRO
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python signaux_r11_pro.py
