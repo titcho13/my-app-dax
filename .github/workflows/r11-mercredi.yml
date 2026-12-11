@@ -1,0 +1,46 @@
+name: r11-mercredi
+
+on:
+  schedule:
+    - cron: "55 6 * * 3"    # matin (UTC) -> 8h55 ou 7h55 Paris, le script attend 9h00
+    - cron: "0 12 * * 3"    # après-midi (UTC) -> relais jusqu'à 17h30 Paris
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Forcer un test aujourd'hui (même si pas mercredi)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: r11-mercredi
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SESSION: ${{ github.event.schedule == '0 12 * * 3' && 'aprem' || 'matin' }}
+      FORCE_TEST: ${{ inputs.test }}
+      IA_ACTIF: ${{ vars.IA_ACTIF || '0' }}
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q yfinance pandas numpy matplotlib ipython requests tzdata
+      - name: IA locale (CPU, optionnel)
+        if: env.IA_ACTIF == '1'
+        run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers accelerate
+      - name: Lancer R11
+        run: timeout 300m python -u run_github.py || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signaux-r11-${{ env.SESSION }}
+          path: signaux_r11_live_mercredi.csv
+          if-no-files-found: ignore
