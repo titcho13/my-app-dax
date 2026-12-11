@@ -16,21 +16,26 @@ def telegram(msg):
 
 
 def charger_script():
-    """Charge le script R11 (nom libre), sans exécuter son main() final."""
+    """Trouve le script R11 par son contenu (nom libre), sans exécuter son main() final."""
     nom = os.getenv("R11_SCRIPT", "")
-    candidats = ([nom] if nom else []) + ["r11_mercredi.py", "r11_live_yahoo_mercredi.py"] \
-                + sorted(glob.glob("r11*.py"))
+    fichiers = [f for f in glob.glob("**/*.py", recursive=True)
+                if os.path.basename(f) != "run_github.py"]
+    candidats = ([nom] if nom else []) + fichiers
     for c in candidats:
-        if c and os.path.exists(c):
-            src = open(c, encoding="utf-8").read()
-            src = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("!"))
-            src = re.sub(r"(?m)^main\(\)\s*$", "pass", src)
-            mod = types.ModuleType("r11")
-            mod.__file__ = c
-            exec(compile(src, c, "exec"), mod.__dict__)
-            print(f"Script chargé : {c}")
-            return mod
-    msg = f"⚠️ R11 mercredi : script R11 introuvable. Fichiers : {sorted(os.listdir('.'))}"
+        if not (c and os.path.exists(c)):
+            continue
+        src = open(c, encoding="utf-8", errors="ignore").read()
+        if "def evaluer_signal_r11" not in src:
+            continue
+        src = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("!"))
+        src = re.sub(r"(?m)^main\(\)\s*$", "pass", src)
+        mod = types.ModuleType("r11")
+        mod.__file__ = c
+        exec(compile(src, c, "exec"), mod.__dict__)
+        print(f"Script chargé : {c}")
+        return mod
+    msg = ("⚠️ R11 mercredi : aucun fichier .py ne contient 'def evaluer_signal_r11'. "
+           f"Fichiers : {sorted(glob.glob('**/*.py', recursive=True))}")
     print(msg); telegram(msg); raise SystemExit(1)
 
 
