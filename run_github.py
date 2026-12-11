@@ -1,7 +1,7 @@
-import os, datetime as dt, requests
+import os, re, glob, types, datetime as dt, requests
 from collections import deque
 from zoneinfo import ZoneInfo
-import r11_mercredi as r11
+
 
 def telegram(msg):
     tok, chat = os.getenv("TELEGRAM_TOKEN", ""), os.getenv("TELEGRAM_CHAT_ID", "")
@@ -14,12 +14,36 @@ def telegram(msg):
     except Exception as e:
         print("Erreur Telegram :", e)
 
+
+def charger_script():
+    """Charge le script R11 (nom libre), sans exécuter son main() final."""
+    nom = os.getenv("R11_SCRIPT", "")
+    candidats = ([nom] if nom else []) + ["r11_mercredi.py", "r11_live_yahoo_mercredi.py"] \
+                + sorted(glob.glob("r11*.py"))
+    for c in candidats:
+        if c and os.path.exists(c):
+            src = open(c, encoding="utf-8").read()
+            src = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("!"))
+            src = re.sub(r"(?m)^main\(\)\s*$", "pass", src)
+            mod = types.ModuleType("r11")
+            mod.__file__ = c
+            exec(compile(src, c, "exec"), mod.__dict__)
+            print(f"Script chargé : {c}")
+            return mod
+    msg = f"⚠️ R11 mercredi : script R11 introuvable. Fichiers : {sorted(os.listdir('.'))}"
+    print(msg); telegram(msg); raise SystemExit(1)
+
+
+r11 = charger_script()
+
+
 class Journal(deque):
     """Affiche chaque ligne et envoie les événements importants sur Telegram."""
     def append(self, ligne):
         super().append(ligne); print(ligne, flush=True)
         if any(k in ligne for k in ("POSITION VIRTUELLE", "Sécurisation", "REFUSÉ")):
             telegram("R11 mercredi\n" + ligne)
+
 
 # --- adaptation headless ---
 r11.deque = Journal                       # journal -> Telegram
@@ -38,4 +62,8 @@ if os.getenv("SESSION", "matin") == "matin":
     telegram("👋 Bienvenue mercredi ! Le robot R11 est connecté "
              f"({now:%d/%m %H:%M}). Positions virtuelles, aucun ordre réel.")
 
-r11.main()
+try:
+    r11.main()
+except Exception as e:
+    telegram(f"⚠️ R11 mercredi : le script a planté : {str(e)[:300]}")
+    raise
