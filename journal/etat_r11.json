@@ -5,25 +5,6 @@
  "stop_jour": false,
  "position": null,
  "attente": null,
- "suivi": [
-  {
-   "ts": "2026-12-22T16:00:00+01:00",
-   "sig": 1,
-   "sl_pts": 80.0,
-   "tp_pts": 60.0,
-   "entree": 25997.880859375,
-   "bloque": "flux Yahoo en retard de 15 min (> 5)",
-   "sl": 25917.880859375,
-   "tp": 26057.880859375
-  },
-  {
-   "ts": "2026-12-22T16:15:00+01:00",
-   "sig": 1,
-   "sl_pts": 80.0,
-   "tp_pts": 60.0,
-   "entree": null,
-   "bloque": "flux Yahoo en retard de 15 min (> 5)"
-  }
- ],
- "dernier": "2026-12-22T16:15:00+01:00"
+ "suivi": [],
+ "dernier": "2026-12-22T16:45:00+01:00"
 }
