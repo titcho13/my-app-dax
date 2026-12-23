@@ -11,9 +11,19 @@
    "sig": 1,
    "sl_pts": 80.0,
    "tp_pts": 120.0,
+   "entree": 26344.330078125,
+   "bloque": "flux Yahoo en retard de 15 min (> 5)",
+   "sl": 26264.330078125,
+   "tp": 26464.330078125
+  },
+  {
+   "ts": "2026-12-23T15:30:00+01:00",
+   "sig": 1,
+   "sl_pts": 80.0,
+   "tp_pts": 120.0,
    "entree": null,
    "bloque": "flux Yahoo en retard de 15 min (> 5)"
   }
  ],
- "dernier": "2026-12-23T15:15:00+01:00"
+ "dernier": "2026-12-23T15:30:00+01:00"
 }
