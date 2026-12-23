@@ -1,10 +1,19 @@
 {
- "date": "2026-12-22",
+ "date": "2026-12-23",
  "pnl_jour_eur": 0.0,
  "nb_trades": 0,
  "stop_jour": false,
  "position": null,
  "attente": null,
- "suivi": [],
- "dernier": "2026-12-22T16:45:00+01:00"
+ "suivi": [
+  {
+   "ts": "2026-12-23T15:15:00+01:00",
+   "sig": 1,
+   "sl_pts": 80.0,
+   "tp_pts": 120.0,
+   "entree": null,
+   "bloque": "flux Yahoo en retard de 15 min (> 5)"
+  }
+ ],
+ "dernier": "2026-12-23T15:15:00+01:00"
 }
