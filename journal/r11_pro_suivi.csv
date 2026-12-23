@@ -2,3 +2,5 @@ ts_signal,direction,entree,sortie,resultat_pts,motif,bloque
 2026-12-17 15:45,LONG,25116.88,25152.83,34.95,CLOTURE_JOUR,flux Yahoo en retard de 15 min (> 5)
 2026-12-22 16:00,LONG,25997.88,25996.68,-2.2,CLOTURE_JOUR,flux Yahoo en retard de 15 min (> 5)
 2026-12-22 16:15,LONG,26037.5,25996.68,-41.82,CLOTURE_JOUR,flux Yahoo en retard de 15 min (> 5)
+2026-12-23 15:15,LONG,26344.33,26349.67,4.34,CLOTURE_JOUR,flux Yahoo en retard de 15 min (> 5)
+2026-12-23 15:30,LONG,26374.52,26349.67,-25.85,CLOTURE_JOUR,flux Yahoo en retard de 15 min (> 5)
