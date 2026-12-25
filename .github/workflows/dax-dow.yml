@@ -1,0 +1,59 @@
+name: dax-dow
+
+on:
+  schedule:
+    - cron: "*/15 8-16 * * 1-5"   # UTC, lun-ven (9h-17h45 Paris en hiver)
+  workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "Envoyer uniquement un message de test"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dax-dow
+  cancel-in-progress: false
+
+jobs:
+  dax-dow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install yfinance pandas numpy requests
+
+      - name: Restaurer le cache des bougies
+        uses: actions/cache@v4
+        with:
+          path: dax_data
+          key: dax-data-${{ github.run_id }}
+          restore-keys: |
+            dax-data-
+
+      - name: Lancer DAX Dow MTF
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_TELEGRAM: ${{ inputs.test_telegram }}
+        run: python dax_dow_signaux.py
+
+      - name: Sauvegarder le journal
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add journal/dax_dow.csv || true
+          if ! git diff --cached --quiet; then
+            git commit -m "journal dax dow"
+            git pull --rebase
+            git push
+          fi
