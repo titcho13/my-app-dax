@@ -1,4 +1,4 @@
-"""DAX - régime de volatilité + session -> message Telegram au début de la session du matin et de l'après-midi.
+"""DAX - régime de volatilité + session -> message Telegram au début de la session du matin, de l'après-midi et de l'ouverture américaine.
 Exécution unique, prévue pour GitHub Actions."""
 import os
 import sys
@@ -14,9 +14,13 @@ TICKER = "^GDAXI"
 JOURNAL = "journal/regime_session.csv"
 PARIS = ZoneInfo("Europe/Paris")
 
-SESSIONS_DEBUT = {"Matin": dt.time(9, 0), "Après-midi": dt.time(12, 15)}   # heure de Paris
+SESSIONS_DEBUT = {"Matin": dt.time(9, 0), "Après-midi": dt.time(12, 15),
+                  "Américaine": dt.time(15, 30)}                       # heure de Paris
 FENETRE_ENVOI_MIN = 60              # envoie jusqu'à 60 min après le début de la session (retards du cron)
 EXCLURE_JOUR_EN_COURS = True        # volatilité sur les 20 dernières séances CLÔTURÉES (comme vol20_daily)
+# Règles propres à l'ouverture US : dict {régime: (recommandation, paramètres)} ou None pour reprendre
+# celles de l'après-midi (aucun paramètre dédié n'a été validé pour l'instant).
+REGLES_AMERICAINE = None
 SEUIL_CALME, SEUIL_AGITE = 112.0, 168.0
 VOL_PAR_DEFAUT = 140.0
 
@@ -38,7 +42,9 @@ def session_courante(maintenant):
     h = maintenant.time()
     if dt.time(9, 0) <= h < dt.time(12, 0):
         return "Matin", None
-    if dt.time(12, 15) <= h < dt.time(16, 30):
+    if dt.time(15, 30) <= h < dt.time(16, 30):
+        return "Américaine", None
+    if dt.time(12, 15) <= h < dt.time(15, 30):
         return "Après-midi", None
     if dt.time(12, 0) <= h < dt.time(12, 15):
         return "Transition (Midi)", None
@@ -83,7 +89,9 @@ def recommandation(session, regime):
                 "Espérance attendue": "+0.75 à +3.38 pts"}
         return "À L'ÉCART (Éviter l'impulsion impulsive du matin)", {
             "Pourquoi": "Régime Agité en matinée = Danger de cassure sans retour à la moyenne."}
-    if session == "Après-midi":
+    if session == "Américaine" and REGLES_AMERICAINE:
+        return REGLES_AMERICAINE[regime]
+    if session in ("Après-midi", "Américaine"):
         if regime == "Agité":
             return "TRADING AUTORISÉ (US Open Mean Reversion)", {
                 "SL": "120 points", "TP": "80 points",
@@ -110,6 +118,8 @@ def construire_message(maintenant, session, vol, cours, source_ok):
     lignes.append(f"{icone} {reco}")
     for k, v in params.items():
         lignes.append(f"  • {k} : {v}")
+    if session == "Américaine" and not REGLES_AMERICAINE:
+        lignes.append("ℹ️ Ouverture US 15h30 : règles de l'après-midi appliquées")
     return "\n".join(lignes), reco
 
 
