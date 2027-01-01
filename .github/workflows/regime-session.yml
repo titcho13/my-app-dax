@@ -6,6 +6,9 @@ on:
     - cron: "0,30 7,8 * * 1-5"
     # Après-midi : 12h15 Paris = 11h15 UTC (hiver) / 10h15 UTC (été)
     - cron: "15,45 10,11 * * 1-5"
+    # Ouverture américaine : 15h30 Paris = 14h30 UTC (hiver) / 13h30 UTC (été)
+    - cron: "30 13,14 * * 1-5"
+    - cron: "0 14,15 * * 1-5"
   workflow_dispatch:
     inputs:
       test_telegram:
